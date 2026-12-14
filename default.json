@@ -1,0 +1,100 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Shared Renovate preset for OurCrib repositories (CribList, CribTracker).",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":semanticCommits",
+    ":maintainLockFilesWeekly"
+  ],
+  "timezone": "America/Toronto",
+  "schedule": [
+    "before 6am on Monday"
+  ],
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 2,
+  "labels": [
+    "dependencies"
+  ],
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "labels": [
+      "dependencies",
+      "security"
+    ],
+    "schedule": [
+      "at any time"
+    ]
+  },
+  "packageRules": [
+    {
+      "description": "Group Astro & Starlight docs site updates into one PR",
+      "matchFileNames": [
+        "site/**"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "docs site (Astro / Starlight)"
+    },
+    {
+      "description": "Group non-major devDependencies",
+      "matchDepTypes": [
+        "devDependencies"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "devDependencies (non-major)"
+    },
+    {
+      "description": "Group GitHub Actions minor/patch updates",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "description": "Group Docker / Compose minor & patch updates",
+      "matchManagers": [
+        "dockerfile",
+        "docker-compose"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "Docker images"
+    },
+    {
+      "description": "Keep native/crypto packages separate and clearly labeled for security review",
+      "matchPackagePatterns": [
+        "sqlcipher",
+        "sqlite",
+        "bcrypt",
+        "argon2",
+        "jsonwebtoken",
+        "sharp"
+      ],
+      "groupName": null,
+      "addLabels": [
+        "security-review"
+      ]
+    },
+    {
+      "description": "Wait 3 days on non-security npm updates to reduce supply-chain risk",
+      "matchDatasources": [
+        "npm"
+      ],
+      "minimumReleaseAge": "3 days"
+    }
+  ]
+}
