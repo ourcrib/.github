@@ -1,0 +1,42 @@
+name: Security Audit (reusable, deterministic)
+
+on:
+  workflow_call:
+    inputs:
+      fail-on-high:
+        type: boolean
+        default: false
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout target repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Checkout shared OurCrib scan scripts
+        uses: actions/checkout@v4
+        with:
+          repository: ourcrib/agent-skills
+          path: .ourcrib-skills
+          sparse-checkout: skills/security-reviewer/scripts
+
+      - name: Run deterministic OurCrib security scan
+        run: |
+          ARGS=""
+          if [ "${{ inputs.fail-on-high }}" = "true" ]; then ARGS="--fail-on-high"; fi
+          bash .ourcrib-skills/skills/security-reviewer/scripts/security-scan.sh . $ARGS | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Secret scan (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Lint GitHub Actions workflows (actionlint)
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
+          ./actionlint
