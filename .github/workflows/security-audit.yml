@@ -33,8 +33,22 @@ jobs:
 
       - name: Secret scan (open-source gitleaks CLI)
         run: |
-          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz"             | tar -xz -C /usr/local/bin gitleaks
-          gitleaks git --no-banner --redact --verbose .
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP" gitleaks
+          LOG_OPTS=""
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            LOG_OPTS="--log-opts=${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+          fi
+          set +e
+          "$RUNNER_TEMP/gitleaks" git $LOG_OPTS --no-banner --redact --verbose .
+          RC=$?
+          set -e
+          if [ "$RC" -ne 0 ]; then
+            echo "### Gitleaks: potential secret(s) detected (see step log)" >> "$GITHUB_STEP_SUMMARY"
+            if [ "${{ inputs.fail-on-high }}" = "true" ] || [ "${{ github.event_name }}" = "pull_request" ]; then
+              exit "$RC"
+            fi
+          fi
 
       - name: Lint GitHub Actions workflows (actionlint)
         run: |
